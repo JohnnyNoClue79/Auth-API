@@ -1,80 +1,86 @@
-# JWT Auth API (.NET)
+# JWT Auth API (.NET 8)
 
-A minimal ASP.NET Core Web API that implements user registration, login, and role-based authorization using JWT tokens and BCrypt password hashing. It exposes protected endpoints to demonstrate authentication and authorization in a realistic microservice-style setup. [file:160][file:162]
+A minimal ASP.NET Core Web API implementing user registration, login, and role-based authorization using signed JWT Bearer tokens and `BCrypt` password hashing. Exposes protected endpoints to demonstrate authentication and authorization in a microservice-ready setup.
 
 ## Features
+- **Secure Password Hashing:** Registers new users with salted `BCrypt` password hashes.
+- **JWT Bearer Authentication:** Issues signed HMAC-SHA256 JSON Web Tokens with configurable issuer, audience, and expiration.
+- **Role-Based Access Control (RBAC):** Supports `User` and `Admin` roles embedded in token claims.
+- **Protected Endpoints:**
+  - `GET /me` — Requires any valid JWT and extracts identity/role claims.
+  - `GET /admin-only` — Restricted to tokens carrying the `Admin` role (`403 Forbidden` for standard users).
 
-- Register new users with hashed passwords (BCrypt)
-- Log in and receive a signed JWT access token
-- Role-based access control (e.g., `Admin` vs `User`)
-- Protected `/me` endpoint that reads user info from JWT claims
-- Protected `/admin-only` endpoint restricted to `Admin` role users [file:160]
+## Tech Stack
+- ASP.NET Core Minimal APIs (.NET 8)
+- `Microsoft.AspNetCore.Authentication.JwtBearer`
+- `System.IdentityModel.Tokens.Jwt`
+- `BCrypt.Net-Next`
 
-## Tech stack
+## Project Structure
+```text
+JWT-Auth-API/
+├── Program.cs          # Configures JWT authentication, authorization policies, and API routes
+├── Models.cs           # Request/response DTOs and UserRecord entity
+├── UserStore.cs        # Thread-safe in-memory user repository (IUserStore)
+├── JwtTokenService.cs  # Symmetric key signing and claim generation
+├── appsettings.json    # JWT issuer, audience, secret key, and token lifetime
+└── AuthApi.csproj      # .NET 8 Web SDK project file
+```
 
-- ASP.NET Core minimal APIs (.NET 8)
-- JWT Bearer Authentication (`Microsoft.AspNetCore.Authentication.JwtBearer`)
-- `System.IdentityModel.Tokens.Jwt` for token creation and validation
-- `BCrypt.Net-Next` for password hashing [file:160][file:162]
+## Quick Start
 
-
-Quick Start
-
-1. Clone the repo
-
-'''bash
-   git clone 
-   cd AuthApi
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/JohnnyNoClue79/JWT-Auth-API.git
+   cd JWT-Auth-API
    dotnet restore
+   ```
 
-2. Run the API
+2. **Run the API**
+   ```bash
+   dotnet run
+   ```
 
-dotnet run
+3. **Register a user**
+   ```http
+   POST /register
+   Content-Type: application/json
 
-3. Register a user
+   {
+     "username": "testuser",
+     "password": "TestPassword123!",
+     "role": "Admin"
+   }
+   ```
 
-POST /register
-Content-Type: application/json
+4. **Log in to receive a JWT**
+   ```http
+   POST /login
+   Content-Type: application/json
 
-{
-  "username": "testuser",
-  "password": "Test123!",
-  "role": "Admin"
-}
+   {
+     "username": "testuser",
+     "password": "TestPassword123!"
+   }
+   ```
 
-4. Log in
+5. **Call protected endpoints**
+   ```http
+   GET /me
+   Authorization: Bearer <your-jwt-token>
 
-POST /login
-Content-Type: application/json
+   GET /admin-only
+   Authorization: Bearer <your-jwt-token>
+   ```
 
-{
-  "username": "testuser",
-  "password": "Test123!"
-}
-
-5. Call protected endpoints
-
-GET /me
-Authorization: Bearer <token>
-
-GET /admin-only
-Authorization: Bearer <token>
-
-Configuration
-
-JWT options are configured in appsettings.json under the Jwt section:
-
-json
-
+## Configuration
+JWT options are configured in `appsettings.json` under the `Jwt` section:
+```json
 "Jwt": {
-  "Key": "a-VERY-long-secret-key-change-me",
+  "Key": "ReplaceWithAStrongSecretKeyAtLeast32CharsLong!",
   "Issuer": "AuthApi",
   "Audience": "AuthApiClients",
   "ExpiresMinutes": 60
 }
-
-Change these values for your environment before deploying. [file:162]
-
-undefined
-
-
+```
+Replace `Jwt:Key` with a secret stored in User Secrets or environment variables before deploying to production.
